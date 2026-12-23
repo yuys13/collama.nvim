@@ -31,12 +31,22 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up selene
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$(gh release view -R Kampfkarren/selene --json tagName --jq .tagName)"
+          gh release download "$tag" -R Kampfkarren/selene \
+            --pattern "selene-${tag#v}-linux.zip" \
+            --dir "$RUNNER_TEMP" \
+            --clobber
+          unzip -o "$RUNNER_TEMP/selene-${tag#v}-linux.zip" -d "$RUNNER_TEMP/selene"
+          chmod +x "$RUNNER_TEMP/selene/selene"
+          echo "$RUNNER_TEMP/selene" >> "$GITHUB_PATH"
+
       - name: Run selene
-        uses: NTBBloodbath/selene-action@23ef05dd5c4d687f4d3c939f76a1c342baf454aa # v1.0.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          args: --display-style=quiet .
-          # version: 0.12.1
+        run: selene --display-style=quiet .
 
   test:
     strategy:
